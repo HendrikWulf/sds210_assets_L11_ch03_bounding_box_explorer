@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Derived State Explorer</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --primary-color: #2563eb;
+            --box-fill: rgba(37, 99, 235, 0.2);
+            --box-stroke: #1d4ed8;
+            --derived-color: #10b981;
+            --derived-bg: #ecfdf5;
+            --border-color: #e2e8f0;
+            --text-main: #334155;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            max-width: 900px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        }
+
+        .panel-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: var(--text-main);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        /* Controls */
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        .control-group label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .val-badge {
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-family: monospace;
+            font-weight: 600;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            accent-color: var(--primary-color);
+        }
+
+        /* Derived State Outputs */
+        .derived-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        .derived-card {
+            background-color: var(--derived-bg);
+            border: 1px solid #a7f3d0;
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .derived-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #047857;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .derived-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #065f46;
+            font-family: monospace;
+        }
+
+        /* Canvas */
+        .canvas-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #ffffff;
+            border-radius: 8px;
+        }
+
+        canvas {
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .code-snippet {
+            margin-top: 20px;
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            white-space: pre;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Left Panel: Raw State & Code -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>🎛️ Raw State (Attributes)</span>
+            </div>
+            
+            <div class="control-group">
+                <label><span>xmin</span> <span class="val-badge" id="val-xmin">2</span></label>
+                <input type="range" id="input-xmin" min="0" max="9" step="0.5" value="2">
+            </div>
+            <div class="control-group">
+                <label><span>xmax</span> <span class="val-badge" id="val-xmax">8</span></label>
+                <input type="range" id="input-xmax" min="1" max="10" step="0.5" value="8">
+            </div>
+            <div class="control-group">
+                <label><span>ymin</span> <span class="val-badge" id="val-ymin">2</span></label>
+                <input type="range" id="input-ymin" min="0" max="9" step="0.5" value="2">
+            </div>
+            <div class="control-group">
+                <label><span>ymax</span> <span class="val-badge" id="val-ymax">6</span></label>
+                <input type="range" id="input-ymax" min="1" max="10" step="0.5" value="6">
+            </div>
+
+            <div class="code-snippet" id="live-code">study_area = BoundingBox(2.0, 2.0, 8.0, 6.0)
+
+study_area.width()  # Resolves to 6.0
+study_area.height() # Resolves to 4.0
+study_area.area()   # Resolves to 24.00</div>
+        </div>
+
+        <!-- Right Panel: Visualizer & Derived Output -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>📐 Derived Output (Methods)</span>
+            </div>
+            
+            <div class="canvas-container">
+                <canvas id="gridCanvas" width="400" height="400"></canvas>
+            </div>
+
+            <div class="derived-grid">
+                <div class="derived-card">
+                    <div class="derived-label">.width()</div>
+                    <div class="derived-value" id="out-width">6.0</div>
+                </div>
+                <div class="derived-card">
+                    <div class="derived-label">.height()</div>
+                    <div class="derived-value" id="out-height">4.0</div>
+                </div>
+                <div class="derived-card">
+                    <div class="derived-label">.area()</div>
+                    <div class="derived-value" id="out-area">24.0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. Pedagogical Match: We define the exact same class in JS as taught in Python!
+        class BoundingBox {
+            constructor(xmin, ymin, xmax, ymax) {
+                this.xmin = xmin;
+                this.ymin = ymin;
+                this.xmax = xmax;
+                this.ymax = ymax;
+            }
+
+            width() {
+                return this.xmax - this.xmin;
+            }
+
+            height() {
+                return this.ymax - this.ymin;
+            }
+
+            area() {
+                return this.width() * this.height();
+            }
+        }
+
+        // 2. UI Setup and Canvas Logic
+        const canvas = document.getElementById('gridCanvas');
+        const ctx = canvas.getContext('2d');
+        const gridScale = 40; // 400px / 10 units = 40px per unit
+        
+        // Input Elements
+        const inputs = {
+            xmin: document.getElementById('input-xmin'),
+            ymin: document.getElementById('input-ymin'),
+            xmax: document.getElementById('input-xmax'),
+            ymax: document.getElementById('input-ymax')
+        };
+
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 1;
+
+            // Draw grid lines
+            for (let i = 0; i <= 10; i++) {
+                const pos = i * gridScale;
+                // Vertical lines
+                ctx.beginPath(); ctx.moveTo(pos, 0); ctx.lineTo(pos, canvas.height); ctx.stroke();
+                // Horizontal lines
+                ctx.beginPath(); ctx.moveTo(0, pos); ctx.lineTo(canvas.width, pos); ctx.stroke();
+            }
+            
+            // Draw axis markers
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px monospace';
+            for(let i = 1; i <= 10; i++) {
+                ctx.fillText(i, i * gridScale - 12, canvas.height - 4); // X axis
+                ctx.fillText(i, 4, canvas.height - (i * gridScale) + 12); // Y axis
+            }
+        }
+
+        function drawBoundingBox(box) {
+            // Note: Canvas Y-axis goes DOWN, standard math Y-axis goes UP. 
+            // We invert the Y coordinates for drawing.
+            const pxX = box.xmin * gridScale;
+            const pxY = canvas.height - (box.ymax * gridScale);
+            const pxW = box.width() * gridScale;
+            const pxH = box.height() * gridScale;
+
+            // Fill
+            ctx.fillStyle = 'rgba(37, 99, 235, 0.2)';
+            ctx.fillRect(pxX, pxY, pxW, pxH);
+            
+            // Stroke
+            ctx.strokeStyle = '#1d4ed8';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(pxX, pxY, pxW, pxH);
+        }
+
+        function updateState(e) {
+            let xmin = parseFloat(inputs.xmin.value);
+            let ymin = parseFloat(inputs.ymin.value);
+            let xmax = parseFloat(inputs.xmax.value);
+            let ymax = parseFloat(inputs.ymax.value);
+
+            // Prevent invalid bounding boxes (min passing max)
+            if (xmin >= xmax) {
+                if (e && e.target.id === 'input-xmin') xmin = xmax - 0.5;
+                else xmax = xmin + 0.5;
+            }
+            if (ymin >= ymax) {
+                if (e && e.target.id === 'input-ymin') ymin = ymax - 0.5;
+                else ymax = ymin + 0.5;
+            }
+
+            // Sync inputs back just in case we clamped them
+            inputs.xmin.value = xmin; inputs.xmax.value = xmax;
+            inputs.ymin.value = ymin; inputs.ymax.value = ymax;
+
+            // Update badge labels
+            document.getElementById('val-xmin').textContent = xmin.toFixed(1);
+            document.getElementById('val-xmax').textContent = xmax.toFixed(1);
+            document.getElementById('val-ymin').textContent = ymin.toFixed(1);
+            document.getElementById('val-ymax').textContent = ymax.toFixed(1);
+
+            // Instantiate our object
+            const studyArea = new BoundingBox(xmin, ymin, xmax, ymax);
+
+            // Update Derived UI
+            document.getElementById('out-width').textContent = studyArea.width().toFixed(1);
+            document.getElementById('out-height').textContent = studyArea.height().toFixed(1);
+            document.getElementById('out-area').textContent = studyArea.area().toFixed(1);
+
+            // Update live code snippet
+            document.getElementById('live-code').textContent = 
+`study_area = BoundingBox(${xmin.toFixed(1)}, ${ymin.toFixed(1)}, ${xmax.toFixed(1)}, ${ymax.toFixed(1)})
+
+study_area.width()  # Resolves to ${studyArea.width().toFixed(1)}
+study_area.height() # Resolves to ${studyArea.height().toFixed(1)}
+study_area.area()   # Resolves to ${studyArea.area().toFixed(1)}`;
+
+            // Render
+            drawGrid();
+            drawBoundingBox(studyArea);
+        }
+
+        // Attach listeners
+        Object.values(inputs).forEach(input => {
+            input.addEventListener('input', updateState);
+        });
+
+        // Initial draw
+        updateState();
+    </script>
+</body>
+</html>
